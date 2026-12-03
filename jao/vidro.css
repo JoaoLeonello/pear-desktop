@@ -1,0 +1,438 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
+
+ytmusic-app, ytmusic-app-layout {
+  --ytmusic-guide-width: 212px !important;
+  --vidro: rgba(255, 255, 255, 0.06);
+  --vidro-forte: rgba(255, 255, 255, 0.11);
+  --borda: rgba(255, 255, 255, 0.14);
+  --destaque: #9fd8ff;
+  --ytmusic-general-background-a: transparent !important;
+  --ytmusic-general-background-b: transparent !important;
+  --ytmusic-general-background-c: transparent !important;
+  --ytmusic-brand-background-solid: transparent !important;
+  --ytmusic-player-bar-background: transparent !important;
+}
+
+html, body, ytmusic-app, yt-formatted-string, tp-yt-paper-item, button, input {
+  font-family: "Inter", Roboto, sans-serif !important;
+}
+
+html, body {
+  background:
+    radial-gradient(circle at 12% 18%, rgba(110, 150, 255, 0.22), transparent 40%),
+    radial-gradient(circle at 88% 85%, rgba(255, 110, 200, 0.18), transparent 42%),
+    linear-gradient(rgba(5, 6, 12, 0.35), rgba(5, 6, 12, 0.55)),
+    var(--ytmusic-background, #0b0d14) !important;
+  transition: background-color 400ms ease;
+}
+
+ytmusic-app, ytmusic-app-layout, #layout, #content, ytmusic-browse-response, ytmusic-player-page, #player-page,
+.background-gradient.style-scope, #mini-guide-background {
+  background: transparent !important;
+}
+
+#nav-bar-background, #guide-wrapper, #guide-content {
+  background: var(--vidro) !important;
+  backdrop-filter: blur(28px) saturate(170%) !important;
+  border: none !important;
+}
+
+
+ytmusic-guide-entry-renderer tp-yt-paper-item {
+  min-height: 40px !important;
+  border-radius: 999px !important;
+  margin: 2px 8px !important;
+  background: transparent !important;
+  border: 1px solid transparent !important;
+}
+
+ytmusic-guide-entry-renderer tp-yt-paper-item:hover {
+  background: var(--vidro) !important;
+}
+
+ytmusic-guide-entry-renderer[active] tp-yt-paper-item {
+  background: var(--vidro-forte) !important;
+  border-color: var(--borda) !important;
+}
+
+ytmusic-guide-entry-renderer .title, ytmusic-guide-entry-renderer yt-formatted-string {
+  font-size: 13.5px !important;
+  font-weight: 500 !important;
+}
+
+ytmusic-guide-entry-renderer yt-icon, ytmusic-guide-entry-renderer .guide-icon {
+  width: 20px !important;
+  height: 20px !important;
+  opacity: 0.85;
+}
+
+#player-bar-background {
+  display: none !important;
+}
+
+ytmusic-player-bar {
+  background: var(--vidro-forte) !important;
+  backdrop-filter: blur(28px) saturate(170%) !important;
+  border: 1px solid var(--borda) !important;
+  border-radius: 18px !important;
+  left: 14px !important;
+  right: 14px !important;
+  bottom: 10px !important;
+  width: auto !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+
+ytmusic-player-bar #progress-bar {
+  top: 1px !important;
+  left: 0 !important;
+  right: 0 !important;
+  width: 100% !important;
+}
+
+ytmusic-app-layout > #content, ytmusic-app-layout #content.ytmusic-app {
+  padding-bottom: 12px !important;
+}
+
+html body ytmusic-app-layout #guide-wrapper.style-scope.ytmusic-app {
+  top: calc(var(--menu-bar-height, 0px) + var(--ytmusic-nav-bar-height) + 10px) !important;
+  bottom: auto !important;
+  left: 14px !important;
+  width: calc(var(--ytmusic-guide-width) - 14px) !important;
+  height: calc(100vh - var(--menu-bar-height, 0px) - var(--ytmusic-nav-bar-height) - var(--ytmusic-player-bar-height) - 34px) !important;
+  border: 1px solid var(--borda) !important;
+  border-radius: 18px !important;
+  overflow: hidden !important;
+}
+
+#guide-content {
+  padding-top: 0 !important;
+}
+
+#guide-wrapper #guide-spacer {
+  display: none !important;
+}
+
+ytmusic-player-page #side-panel {
+  margin-bottom: 20px !important;
+}
+
+#progress-bar, tp-yt-paper-slider {
+  --paper-slider-active-color: var(--destaque) !important;
+  --paper-slider-knob-color: var(--destaque) !important;
+  --paper-slider-secondary-color: rgba(255, 255, 255, 0.25) !important;
+  --paper-slider-container-color: rgba(255, 255, 255, 0.10) !important;
+}
+
+ytmusic-player-bar #progress-bar {
+  --paper-slider-height: 2px !important;
+  transition: --paper-slider-height 150ms;
+}
+
+ytmusic-player-bar #progress-bar:hover, ytmusic-player-bar #progress-bar[focused] {
+  --paper-slider-height: 6px !important;
+}
+
+ytmusic-player-bar #progress-bar #sliderKnob {
+  opacity: 0;
+  transition: opacity 150ms;
+}
+
+ytmusic-player-bar #progress-bar:hover #sliderKnob {
+  opacity: 1;
+}
+
+#search-box, ytmusic-search-box #input-box, tp-yt-paper-item[active] {
+  background: var(--vidro) !important;
+  border: 1px solid var(--borda) !important;
+  border-radius: 14px !important;
+}
+
+ytmusic-responsive-list-item-renderer:hover, ytmusic-player-queue-item:hover, ytmusic-player-queue-item[selected] {
+  background: var(--vidro-forte) !important;
+  border-radius: 12px;
+}
+
+ytmusic-two-row-item-renderer img, ytmusic-thumbnail-renderer img {
+  border-radius: 14px !important;
+}
+
+ytmusic-player #song-image, ytmusic-player #thumbnail, ytmusic-player .thumbnail-image-wrapper {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+ytmusic-player #song-image img {
+  border-radius: 18px !important;
+  box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.7), 0 0 0 1px var(--borda);
+  transition: transform 400ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 400ms;
+}
+
+ytmusic-player:hover #song-image img {
+  transform: perspective(1200px) rotateY(-4deg) rotateX(2deg) scale(1.01);
+  box-shadow: 0 40px 80px -20px rgba(0, 0, 0, 0.8), 0 0 0 1px var(--borda);
+}
+
+.synced-lyrics, .lyric-container {
+  padding: 8px 4px;
+}
+
+.synced-line .text-lyrics, .synced-line .text-lyrics > span > span {
+  font-size: 22px !important;
+  font-weight: 700 !important;
+  line-height: 1.35 !important;
+  color: rgba(255, 255, 255, 0.4) !important;
+  transition: color 250ms, transform 250ms;
+}
+
+.synced-line.current .text-lyrics, .current .text-lyrics > span > span {
+  color: #fff !important;
+}
+
+.synced-line.current {
+  transform: scale(1.02);
+  transform-origin: left center;
+}
+
+ytmusic-logo a, a.ytmusic-logo {
+  display: flex !important;
+  align-items: center;
+  gap: 8px;
+}
+
+ytmusic-logo picture, ytmusic-logo img, ytmusic-logo yt-icon, ytmusic-logo svg {
+  display: none !important;
+}
+
+ytmusic-logo a::before, a.ytmusic-logo::before {
+  content: "";
+  width: 30px;
+  height: 30px;
+  background: url("data:image/png;base64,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") center / contain no-repeat;
+}
+
+ytmusic-logo a::after, a.ytmusic-logo::after {
+  content: "Jao Music Player";
+  white-space: nowrap;
+  color: #fff;
+  font: 700 17px/1 "Inter", Roboto, sans-serif;
+  letter-spacing: -0.02em;
+}
+
+#sections > ytmusic-guide-section-renderer:first-child #items {
+  display: flex !important;
+  flex-direction: row !important;
+  gap: 6px;
+  padding: 4px 10px 10px !important;
+}
+
+#sections > ytmusic-guide-section-renderer:first-child ytmusic-guide-entry-renderer {
+  flex: 1;
+}
+
+#sections > ytmusic-guide-section-renderer:first-child tp-yt-paper-item {
+  justify-content: center !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  min-height: 44px !important;
+  border-radius: 14px !important;
+}
+
+#sections > ytmusic-guide-section-renderer:first-child .title-column {
+  display: none !important;
+}
+
+#sections > ytmusic-guide-section-renderer:first-child yt-icon.guide-icon {
+  margin: 0 !important;
+  width: 22px !important;
+  height: 22px !important;
+}
+
+#sections > ytmusic-guide-section-renderer:first-child #buttons {
+  display: none !important;
+}
+
+#sections > ytmusic-guide-section-renderer:nth-child(2) #buttons {
+  display: flex !important;
+  align-items: center;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  padding: 6px 20px 4px 18px !important;
+}
+
+#sections > ytmusic-guide-section-renderer:nth-child(2) #buttons::before {
+  content: "Playlists";
+  flex: 1;
+  font: 600 12px/1 "Inter", sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+ytmusic-guide-section-renderer #buttons button {
+  width: 30px !important;
+  min-width: 30px !important;
+  height: 30px !important;
+  padding: 0 !important;
+  border-radius: 999px !important;
+  justify-content: center !important;
+  background: var(--vidro-forte) !important;
+  border: 1px solid var(--borda) !important;
+}
+
+ytmusic-guide-section-renderer #buttons .ytSpecButtonShapeNextButtonTextContent, ytmusic-guide-section-renderer #buttons yt-touch-feedback-shape {
+  display: none !important;
+}
+
+ytmusic-guide-section-renderer #buttons .ytSpecButtonShapeNextIcon {
+  margin: 0 !important;
+}
+
+ytmusic-guide-entry-renderer .subtitle-group {
+  display: flex !important;
+  align-items: center !important;
+  gap: 4px;
+}
+
+ytmusic-guide-entry-renderer #inline-badges, ytmusic-guide-entry-renderer ytmusic-inline-badge-renderer {
+  display: inline-flex !important;
+  position: static !important;
+  margin: 0 !important;
+}
+
+ytmusic-guide-entry-renderer ytmusic-inline-badge-renderer yt-icon {
+  width: 13px !important;
+  height: 13px !important;
+  margin: 0 !important;
+}
+
+ytmusic-player-page #side-panel {
+  background: rgba(255, 255, 255, 0.05) !important;
+  backdrop-filter: blur(24px) saturate(160%);
+  border: 1px solid var(--borda);
+  border-radius: 20px;
+  margin: 20px 20px 20px 0 !important;
+  overflow: hidden;
+  align-self: stretch !important;
+  height: auto !important;
+  max-height: none !important;
+}
+
+ytmusic-player-page tp-yt-paper-tabs.tab-header-container {
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid var(--borda);
+  border-radius: 999px;
+  margin: 12px !important;
+  padding: 3px;
+  height: 38px !important;
+}
+
+ytmusic-player-page tp-yt-paper-tabs #selectionBar, ytmusic-player-page tp-yt-paper-tabs #left, ytmusic-player-page tp-yt-paper-tabs #right {
+  display: none !important;
+}
+
+ytmusic-player-page tp-yt-paper-tabs #tabsContainer, ytmusic-player-page tp-yt-paper-tabs #tabsContent {
+  width: 100% !important;
+  display: flex !important;
+  margin: 0 !important;
+}
+
+ytmusic-player-page tp-yt-paper-tab.tab-header {
+  flex: 1;
+  min-width: 0 !important;
+  padding: 0 6px !important;
+  height: 32px !important;
+  border-radius: 999px;
+  font-size: 12px !important;
+  letter-spacing: 0.04em;
+  opacity: 0.6;
+  transition: background 200ms, opacity 200ms;
+}
+
+ytmusic-player-page tp-yt-paper-tab.tab-header.iron-selected {
+  background: rgba(255, 255, 255, 0.16) !important;
+  opacity: 1;
+}
+
+ytmusic-player-page tp-yt-paper-tab.tab-header:nth-of-type(2), ytmusic-player-page tp-yt-paper-tab.tab-header:nth-of-type(3) {
+  display: none !important;
+}
+
+ytmusic-guide-section-renderer #buttons yt-button-renderer, ytmusic-guide-section-renderer #buttons yt-button-shape {
+  flex: 0 0 30px !important;
+  width: 30px !important;
+  min-width: 0 !important;
+}
+
+ytmusic-guide-section-renderer #buttons button.ytSpecButtonShapeNextHost {
+  width: 30px !important;
+  min-width: 0 !important;
+  height: 30px !important;
+  padding: 0 !important;
+}
+
+#sections, ytmusic-guide-section-renderer, #guide-wrapper #divider, ytmusic-guide-section-renderer #items {
+  box-sizing: border-box !important;
+  max-width: var(--ytmusic-guide-width) !important;
+}
+
+ytmusic-guide-section-renderer #divider, #sections > ytmusic-guide-section-renderer:first-child::after {
+  margin-left: 18px !important;
+  margin-right: 20px !important;
+  width: auto !important;
+}
+
+ytmusic-nav-bar #guide-button {
+  display: none !important;
+}
+
+ytmusic-nav-bar #left-content {
+  padding-left: 24px !important;
+}
+
+#nav-bar-background.ytmusic-app-layout.ytmusic-app-layout {
+  border-top: none !important;
+  opacity: 1 !important;
+  background: rgba(10, 12, 20, 0.55) !important;
+  backdrop-filter: blur(28px) saturate(170%) !important;
+}
+
+ytmusic-guide-entry-renderer #inline-badges:empty {
+  display: none !important;
+}
+
+ytmusic-guide-entry-renderer .subtitle-group {
+  gap: 0 !important;
+}
+
+ytmusic-guide-entry-renderer #inline-badges:not(:empty) {
+  margin-right: 4px !important;
+}
+
+ytmusic-player-page #tab-renderer {
+  padding: 4px 14px 10px !important;
+  box-sizing: border-box !important;
+}
+
+ytmusic-player-page ytmusic-queue-header-renderer {
+  padding: 6px 4px 10px !important;
+}
+
+ytmusic-player-page #tab-renderer .autoplay {
+  padding-left: 4px !important;
+  padding-right: 4px !important;
+}
+
+ytmusic-player-page ytmusic-player-queue-item {
+  padding-left: 6px !important;
+  padding-right: 6px !important;
+  border-radius: 12px !important;
+}
+
+ytmusic-player-page .content.ytmusic-player-page {
+  padding: 10px 12px 0 56px !important;
+}
+
+ytmusic-player-page div#side-panel.side-panel {
+  margin: 0 0 24px 0 !important;
+}
