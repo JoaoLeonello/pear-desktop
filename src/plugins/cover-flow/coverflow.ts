@@ -4,6 +4,7 @@ type Thumbs = { thumbnails?: { url: string }[] };
 type QueueData = {
   title?: Runs;
   shortBylineText?: Runs;
+  longBylineText?: Runs;
   thumbnail?: Thumbs;
 };
 
@@ -80,6 +81,42 @@ export const createCoverFlow = () => {
     return b;
   });
 
+  const info = document.createElement('div');
+  info.className = 'jao-nowplaying';
+  const npTitle = document.createElement('div');
+  npTitle.className = 'jao-np-title';
+  const npArtist = document.createElement('div');
+  npArtist.className = 'jao-np-artist';
+  const npAlbum = document.createElement('div');
+  npAlbum.className = 'jao-np-album';
+  const npLyrics = document.createElement('div');
+  npLyrics.className = 'jao-np-lyrics';
+  info.append(npTitle, npArtist, npAlbum, npLyrics);
+  let infoTimer: ReturnType<typeof setInterval> | undefined;
+  let lyricsKey = '';
+
+  const renderInfo = () => {
+    const current = document.querySelector(`${PAGE} ytmusic-player-queue ytmusic-player-queue-item[selected]`) as (Element & { data?: QueueData }) | null;
+    const parts = runsText(current?.data?.longBylineText).split(' • ');
+    const t = runsText(current?.data?.title) || (document.querySelector('ytmusic-player-bar .title')?.textContent ?? '');
+    if (npTitle.textContent !== t) npTitle.textContent = t;
+    if (npArtist.textContent !== (parts[0] ?? '')) npArtist.textContent = parts[0] ?? '';
+    const album = parts.slice(1).join(' · ');
+    if (npAlbum.textContent !== album) npAlbum.textContent = album;
+    const lines = [...document.querySelectorAll(`${PAGE} #synced-lyrics-container .synced-line`)];
+    const idx = lines.findIndex((l) => l.classList.contains('current'));
+    const shown = idx < 0 ? [] : lines.slice(Math.max(0, idx - 1), idx + 4);
+    const key = shown.map((l) => l.className + l.textContent).join('|');
+    if (key === lyricsKey) return;
+    lyricsKey = key;
+    npLyrics.replaceChildren(...shown.map((l) => {
+      const d = document.createElement('div');
+      d.textContent = l.textContent?.trim() || '♪';
+      if (l === lines[idx]) d.className = 'current';
+      return d;
+    }));
+  };
+
   let mode: Mode = 'queue';
   let entries: Entry[] = [];
   let center = 0;
@@ -155,7 +192,8 @@ export const createCoverFlow = () => {
     if (m === mode) return;
     mode = m;
     center = 0;
-    tabs()[m === 'queue' ? 0 : 3]?.click();
+    tabs()[m === 'queue' ? 1 : 3]?.click();
+    info.classList.toggle('no-lyrics', m === 'related');
     rebuild();
   }
 
@@ -172,9 +210,11 @@ export const createCoverFlow = () => {
     const tabRenderer = document.querySelector(`${PAGE} #tab-renderer`);
     if (!panel || !tabRenderer) return false;
     document.body.classList.add('jao-coverflow-on');
-    tabs()[0]?.click();
+    tabs()[1]?.click();
     root.append(title, switcher);
-    panel.append(root);
+    panel.append(info, root);
+    // ponytail: polls 4x/s to mirror synced-lyrics; switch to a MutationObserver if it ever shows up in profiles
+    infoTimer = setInterval(renderInfo, 250);
     root.addEventListener('wheel', onWheel, { passive: false });
     observer = new MutationObserver(scheduleRebuild);
     observer.observe(tabRenderer, { childList: true, subtree: true, attributes: true, attributeFilter: ['selected', 'play-button-state'] });
@@ -187,6 +227,8 @@ export const createCoverFlow = () => {
   const unmount = () => {
     observer?.disconnect();
     clearTimeout(rebuildTimer);
+    clearInterval(infoTimer);
+    info.remove();
     root.removeEventListener('wheel', onWheel);
     video?.removeEventListener('loadeddata', scheduleRebuild);
     document.body.classList.remove('jao-coverflow-on');
