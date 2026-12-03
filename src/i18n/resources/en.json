@@ -421,6 +421,10 @@
       "description": "Always set the sidebar in compact mode",
       "name": "Compact Sidebar"
     },
+    "cover-flow": {
+      "description": "Show the queue as a 3D cover flow under the album art",
+      "name": "Cover Flow"
+    },
     "crossfade": {
       "description": "Crossfade between songs",
       "menu": {

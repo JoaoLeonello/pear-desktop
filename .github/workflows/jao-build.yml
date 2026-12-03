@@ -1,0 +1,41 @@
+name: Jao build
+
+on:
+  push:
+    branches: [ jao ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: --linux deb:x64
+          - os: windows-latest
+            target: --win nsis:x64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm electron-builder ${{ matrix.target }} -p never
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: jao-latest
+          name: Jao Music Player (latest)
+          prerelease: true
+          files: |
+            pack/*.deb
+            pack/*.exe
