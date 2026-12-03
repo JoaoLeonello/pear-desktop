@@ -1,12 +1,59 @@
-type Entry = { el: HTMLDivElement; img: HTMLImageElement; item: Element; title: string; artist: string };
+type Runs = { runs?: { text: string }[] };
+type Thumbs = { thumbnails?: { url: string }[] };
 
 type QueueData = {
-  title?: { runs?: { text: string }[] };
-  shortBylineText?: { runs?: { text: string }[] };
-  thumbnail?: { thumbnails?: { url: string }[] };
+  title?: Runs;
+  shortBylineText?: Runs;
+  thumbnail?: Thumbs;
 };
 
-const runsText = (r?: { runs?: { text: string }[] }) => (r?.runs ?? []).map((x) => x.text).join('');
+type RelatedData = {
+  thumbnail?: { musicThumbnailRenderer?: { thumbnail?: Thumbs } };
+  flexColumns?: { musicResponsiveListItemFlexColumnRenderer?: { text?: Runs } }[];
+};
+
+type Song = { item: Element; src: string; title: string; artist: string; current: boolean };
+
+type Entry = { el: HTMLDivElement; img: HTMLImageElement; item: Element; title: string; artist: string };
+
+type Mode = 'queue' | 'related';
+
+const runsText = (r?: Runs) => (r?.runs ?? []).map((x) => x.text).join('');
+
+const lastThumb = (t?: Thumbs) => t?.thumbnails?.[t.thumbnails.length - 1]?.url ?? '';
+
+const hiRes = (src: string) => src.replace(/=w\d+-h\d+/, '=w544-h544');
+
+const PAGE = 'ytmusic-player-page';
+
+const tabs = () => [...document.querySelectorAll<HTMLElement>(`${PAGE} tp-yt-paper-tab.tab-header`)];
+
+const queueSongs = (): Song[] =>
+  [...document.querySelectorAll(`${PAGE} ytmusic-player-queue ytmusic-player-queue-item`)]
+    .filter((item) => !item.closest('#counterpart-renderer'))
+    .map((item) => {
+      const data = (item as Element & { data?: QueueData }).data;
+      return {
+        item,
+        src: hiRes(lastThumb(data?.thumbnail) || (item.querySelector<HTMLImageElement>('.left-items img')?.src ?? '')),
+        title: runsText(data?.title) || (item.querySelector('.song-title')?.textContent ?? ''),
+        artist: runsText(data?.shortBylineText) || (item.querySelector('.byline-wrapper')?.textContent ?? ''),
+        current: item.hasAttribute('selected'),
+      };
+    });
+
+const relatedSongs = (): Song[] =>
+  [...document.querySelectorAll(`${PAGE} #tab-renderer ytmusic-responsive-list-item-renderer`)].map((item) => {
+    const data = (item as Element & { data?: RelatedData }).data;
+    const cols = data?.flexColumns ?? [];
+    return {
+      item,
+      src: hiRes(lastThumb(data?.thumbnail?.musicThumbnailRenderer?.thumbnail)),
+      title: runsText(cols[0]?.musicResponsiveListItemFlexColumnRenderer?.text),
+      artist: runsText(cols[1]?.musicResponsiveListItemFlexColumnRenderer?.text).split(' • ')[0],
+      current: false,
+    };
+  });
 
 export const createCoverFlow = () => {
   const SIDE_ANGLE = 62;
@@ -23,20 +70,22 @@ export const createCoverFlow = () => {
   artist.className = 'jao-coverflow-artist';
   title.append(name, artist);
 
+  const switcher = document.createElement('div');
+  switcher.className = 'jao-coverflow-switch';
+  const buttons = (['queue', 'related'] as Mode[]).map((m) => {
+    const b = document.createElement('button');
+    b.textContent = m === 'queue' ? 'A seguir' : 'Relacionados';
+    b.addEventListener('click', () => setMode(m));
+    switcher.append(b);
+    return b;
+  });
+
+  let mode: Mode = 'queue';
   let entries: Entry[] = [];
   let center = 0;
   let observer: MutationObserver | null = null;
   let rebuildTimer: ReturnType<typeof setTimeout> | undefined;
   let video: HTMLVideoElement | null = null;
-
-  const hiRes = (src?: string) => (src || '').replace(/=w\d+-h\d+/, '=w544-h544').replace(/\/(default|mqdefault|hqdefault)\.jpg/, '/hqdefault.jpg');
-
-  const queueItems = () => [...document.querySelectorAll('ytmusic-player-page ytmusic-player-queue ytmusic-player-queue-item')].filter((it) => !it.closest('#counterpart-renderer'));
-
-  const selectedIndex = (items: Element[]) => {
-    const i = items.findIndex((it) => it.hasAttribute('selected'));
-    return i >= 0 ? i : Math.max(0, items.findIndex((it) => it.getAttribute('play-button-state') === 'playing'));
-  };
 
   const layout = () => {
     entries.forEach((entry, i) => {
@@ -44,19 +93,16 @@ export const createCoverFlow = () => {
       const visible = Math.abs(d) <= WINDOW;
       entry.el.style.display = visible ? '' : 'none';
       if (!visible) return;
-      let t: string;
-      if (d === 0) {
-        t = 'translateX(0) translateZ(40px) rotateY(0deg) scale(1.05)';
-      } else {
-        const s = Math.sign(d);
-        t = `translateX(${s * SIDE_GAP + d * STEP}px) translateZ(0) rotateY(${-s * SIDE_ANGLE}deg) scale(0.9)`;
-      }
-      entry.el.style.transform = t;
+      const s = Math.sign(d);
+      entry.el.style.transform = d === 0
+        ? 'translateX(0) translateZ(40px) rotateY(0deg) scale(1.05)'
+        : `translateX(${s * SIDE_GAP + d * STEP}px) translateZ(0) rotateY(${-s * SIDE_ANGLE}deg) scale(0.9)`;
       entry.el.style.zIndex = String(100 - Math.abs(d));
       entry.el.style.filter = d === 0 ? 'none' : `brightness(${Math.max(0.35, 0.85 - Math.abs(d) * 0.06)})`;
     });
     name.textContent = entries[center]?.title ?? '';
     artist.textContent = entries[center]?.artist ?? '';
+    buttons.forEach((b, i) => b.classList.toggle('active', (i === 0) === (mode === 'queue')));
   };
 
   const play = (item: Element) => {
@@ -68,21 +114,16 @@ export const createCoverFlow = () => {
   };
 
   const rebuild = () => {
-    const items = queueItems();
+    const songs = mode === 'queue' ? queueSongs() : relatedSongs();
     const keep = new Map(entries.map((e) => [e.item, e] as const));
-    const next = items.map((item) => {
-      const data = (item as Element & { data?: QueueData }).data;
-      const thumbs = data?.thumbnail?.thumbnails ?? [];
-      const src = hiRes(thumbs[thumbs.length - 1]?.url ?? item.querySelector<HTMLImageElement>('.left-items img')?.src);
-      const songName = runsText(data?.title) || (item.querySelector('.song-title')?.textContent ?? '');
-      const songArtist = runsText(data?.shortBylineText) || (item.querySelector('.byline-wrapper')?.textContent ?? '');
-      let entry = keep.get(item);
+    const next = songs.map((song) => {
+      let entry = keep.get(song.item);
       if (!entry) {
         const el = document.createElement('div');
         el.className = 'jao-coverflow-item';
-        const im = document.createElement('img');
-        el.append(im);
-        const created: Entry = { el, img: im, item, title: '', artist: '' };
+        const img = document.createElement('img');
+        el.append(img);
+        const created: Entry = { el, img, item: song.item, title: '', artist: '' };
         entry = created;
         el.addEventListener('click', () => {
           center = entries.indexOf(created);
@@ -90,15 +131,18 @@ export const createCoverFlow = () => {
           play(created.item);
         });
       }
-      if (src && !src.startsWith('data:') && entry.img.src !== src) entry.img.src = src;
-      entry.title = songName.trim();
-      entry.artist = songArtist.trim();
+      if (song.src && !song.src.startsWith('data:') && entry.img.src !== song.src) entry.img.src = song.src;
+      entry.title = song.title.trim();
+      entry.artist = song.artist.trim();
       return entry;
     });
     entries.forEach((e) => { if (!next.includes(e)) e.el.remove(); });
+    const changedList = next.length !== entries.length || next.some((e, i) => e !== entries[i]);
     entries = next;
     entries.forEach((e) => { if (!e.el.isConnected) root.insertBefore(e.el, title); });
-    center = selectedIndex(items);
+    const cur = songs.findIndex((s) => s.current);
+    if (cur >= 0) center = cur;
+    else if (changedList) center = Math.min(center, Math.max(0, entries.length - 1));
     layout();
   };
 
@@ -106,6 +150,14 @@ export const createCoverFlow = () => {
     clearTimeout(rebuildTimer);
     rebuildTimer = setTimeout(rebuild, 300);
   };
+
+  function setMode(m: Mode) {
+    if (m === mode) return;
+    mode = m;
+    center = 0;
+    tabs()[m === 'queue' ? 0 : 3]?.click();
+    rebuild();
+  }
 
   const onWheel = (ev: WheelEvent) => {
     ev.preventDefault();
@@ -116,14 +168,16 @@ export const createCoverFlow = () => {
   };
 
   const mount = () => {
-    const panel = document.querySelector('ytmusic-player-page #main-panel');
-    const queue = document.querySelector('ytmusic-player-page ytmusic-player-queue');
-    if (!panel || !queue) return false;
-    root.append(title);
+    const panel = document.querySelector(`${PAGE} #main-panel`);
+    const tabRenderer = document.querySelector(`${PAGE} #tab-renderer`);
+    if (!panel || !tabRenderer) return false;
+    document.body.classList.add('jao-coverflow-on');
+    tabs()[0]?.click();
+    root.append(title, switcher);
     panel.append(root);
     root.addEventListener('wheel', onWheel, { passive: false });
     observer = new MutationObserver(scheduleRebuild);
-    observer.observe(queue, { childList: true, subtree: true, attributes: true, attributeFilter: ['selected', 'play-button-state', 'src'] });
+    observer.observe(tabRenderer, { childList: true, subtree: true, attributes: true, attributeFilter: ['selected', 'play-button-state'] });
     video = document.querySelector('video');
     video?.addEventListener('loadeddata', scheduleRebuild);
     rebuild();
@@ -135,6 +189,7 @@ export const createCoverFlow = () => {
     clearTimeout(rebuildTimer);
     root.removeEventListener('wheel', onWheel);
     video?.removeEventListener('loadeddata', scheduleRebuild);
+    document.body.classList.remove('jao-coverflow-on');
     root.remove();
     root.replaceChildren();
     entries = [];

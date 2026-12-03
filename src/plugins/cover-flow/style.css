@@ -13,7 +13,6 @@ ytmusic-player-page #main-panel ytmusic-player#player {
   perspective: 800px;
   overflow: hidden;
   user-select: none;
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
 }
 
 .jao-coverflow-item {
@@ -61,4 +60,54 @@ ytmusic-player-page #main-panel ytmusic-player#player {
 .jao-coverflow-artist {
   font-weight: 400;
   color: rgba(255, 255, 255, 0.65);
+}
+
+body.jao-coverflow-on ytmusic-player-page div#side-panel.side-panel {
+  position: absolute !important;
+  left: -10000px !important;
+  top: 0 !important;
+  width: 400px !important;
+  height: 600px !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+body.jao-coverflow-on ytmusic-player-page #main-panel {
+  flex: 1 1 auto !important;
+  max-width: none !important;
+  margin-right: 0 !important;
+}
+
+.jao-coverflow-switch {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  z-index: 200;
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.jao-coverflow-switch button {
+  all: unset;
+  cursor: pointer;
+  font: 600 10px/1 Inter, Roboto, sans-serif;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.45);
+  padding: 5px 9px;
+  border-radius: 999px;
+  transition: background 200ms, color 200ms;
+}
+
+.jao-coverflow-switch button:hover {
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.jao-coverflow-switch button.active {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
 }
