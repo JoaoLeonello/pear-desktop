@@ -64,6 +64,7 @@ export const createCoverFlow = () => {
     for (const type of ['mousedown', 'mouseup', 'click']) {
       target?.dispatchEvent(new MouseEvent(type, { bubbles: true, composed: true, view: window }));
     }
+    document.body.classList.remove('unobtrusive-player--did-play');
   };
 
   const rebuild = () => {
