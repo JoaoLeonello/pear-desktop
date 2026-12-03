@@ -5,12 +5,10 @@ dir="$(cd "$(dirname "$0")" && pwd)"
 share="$HOME/.local/share/ytm-setup"
 conf="$HOME/.config/YouTube Music/config.json"
 
-if ! dpkg -s youtube-music >/dev/null 2>&1; then
-  url=$(curl -fsSL https://api.github.com/repos/pear-devs/pear-desktop/releases/latest | grep -oE 'https://[^"]+_amd64\.deb' | head -1)
-  tmp=$(mktemp -d)
-  curl -fsSL -o "$tmp/pear.deb" "$url"
-  sudo apt install -y "$tmp/pear.deb"
-fi
+url=$(curl -fsSL https://api.github.com/repos/JoaoLeonello/pear-desktop/releases/tags/jao-latest | grep -oE 'https://[^"]+_amd64\.deb' | head -1)
+tmp=$(mktemp -d)
+curl -fsSL -o "$tmp/pear.deb" "$url"
+sudo apt install -y --allow-downgrades "$tmp/pear.deb"
 
 mkdir -p "$share" "$(dirname "$conf")" "$HOME/.local/share/applications"
 cp "$dir/vidro.css" "$dir/icon.png" "$share/"
@@ -20,10 +18,11 @@ import json, os, sys
 path, theme = sys.argv[1], sys.argv[2]
 cfg = json.load(open(path)) if os.path.exists(path) else {}
 cfg.setdefault("options", {})["themes"] = [theme]
-for name in ("album-color-theme", "picture-in-picture", "synced-lyrics"):
+for name in ("album-color-theme", "picture-in-picture", "synced-lyrics", "cover-flow"):
     cfg.setdefault("plugins", {}).setdefault(name, {})["enabled"] = True
 for name in ("navigation", "ambient-mode", "transparent-player"):
     cfg["plugins"].setdefault(name, {})["enabled"] = False
+cfg["options"]["autoUpdates"] = False
 json.dump(cfg, open(path, "w"), indent="\t")
 PY
 
