@@ -3,12 +3,12 @@ ytmusic-player-page #main-panel {
 }
 
 ytmusic-player-page #main-panel ytmusic-player#player {
-  max-height: calc(100% - 170px) !important;
+  max-height: calc(100% - 186px) !important;
 }
 
 .jao-coverflow {
   position: relative;
-  flex: 0 0 160px;
+  flex: 0 0 176px;
   width: 100%;
   perspective: 800px;
   overflow: hidden;
@@ -42,14 +42,23 @@ ytmusic-player-page #main-panel ytmusic-player#player {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 4px;
+  bottom: 0;
   text-align: center;
   font-size: 12px;
   font-weight: 600;
   color: #fff;
+  line-height: 15px;
+  padding: 0 20%;
+  pointer-events: none;
+}
+
+.jao-coverflow-title > div {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  padding: 0 20%;
-  pointer-events: none;
+}
+
+.jao-coverflow-artist {
+  font-weight: 400;
+  color: rgba(255, 255, 255, 0.65);
 }

@@ -1,4 +1,12 @@
-type Entry = { el: HTMLDivElement; img: HTMLImageElement; item: Element; title: string };
+type Entry = { el: HTMLDivElement; img: HTMLImageElement; item: Element; title: string; artist: string };
+
+type QueueData = {
+  title?: { runs?: { text: string }[] };
+  shortBylineText?: { runs?: { text: string }[] };
+  thumbnail?: { thumbnails?: { url: string }[] };
+};
+
+const runsText = (r?: { runs?: { text: string }[] }) => (r?.runs ?? []).map((x) => x.text).join('');
 
 export const createCoverFlow = () => {
   const SIDE_ANGLE = 62;
@@ -10,6 +18,10 @@ export const createCoverFlow = () => {
   root.className = 'jao-coverflow';
   const title = document.createElement('div');
   title.className = 'jao-coverflow-title';
+  const name = document.createElement('div');
+  const artist = document.createElement('div');
+  artist.className = 'jao-coverflow-artist';
+  title.append(name, artist);
 
   let entries: Entry[] = [];
   let center = 0;
@@ -43,13 +55,14 @@ export const createCoverFlow = () => {
       entry.el.style.zIndex = String(100 - Math.abs(d));
       entry.el.style.filter = d === 0 ? 'none' : `brightness(${Math.max(0.35, 0.85 - Math.abs(d) * 0.06)})`;
     });
-    title.textContent = entries[center] ? entries[center].title : '';
+    name.textContent = entries[center]?.title ?? '';
+    artist.textContent = entries[center]?.artist ?? '';
   };
 
   const play = (item: Element) => {
-    const target = item.querySelector('.song-info') || item;
+    const target = item.querySelector('ytmusic-play-button-renderer') ?? item.querySelector('.left-items');
     for (const type of ['mousedown', 'mouseup', 'click']) {
-      target.dispatchEvent(new MouseEvent(type, { bubbles: true, composed: true, view: window }));
+      target?.dispatchEvent(new MouseEvent(type, { bubbles: true, composed: true, view: window }));
     }
   };
 
@@ -57,25 +70,28 @@ export const createCoverFlow = () => {
     const items = queueItems();
     const keep = new Map(entries.map((e) => [e.item, e] as const));
     const next = items.map((item) => {
-      const img = item.querySelector<HTMLImageElement>('.left-items img');
-      const src = hiRes(img && img.src);
-      const name = item.querySelector('.song-title')?.textContent ?? '';
+      const data = (item as Element & { data?: QueueData }).data;
+      const thumbs = data?.thumbnail?.thumbnails ?? [];
+      const src = hiRes(thumbs[thumbs.length - 1]?.url ?? item.querySelector<HTMLImageElement>('.left-items img')?.src);
+      const songName = runsText(data?.title) || (item.querySelector('.song-title')?.textContent ?? '');
+      const songArtist = runsText(data?.shortBylineText) || (item.querySelector('.byline-wrapper')?.textContent ?? '');
       let entry = keep.get(item);
       if (!entry) {
         const el = document.createElement('div');
         el.className = 'jao-coverflow-item';
         const im = document.createElement('img');
         el.append(im);
-        const created: Entry = { el, img: im, item, title: '' };
+        const created: Entry = { el, img: im, item, title: '', artist: '' };
         entry = created;
         el.addEventListener('click', () => {
-          const idx = entries.indexOf(created);
-          if (idx === center) play(created.item);
-          else { center = idx; layout(); }
+          center = entries.indexOf(created);
+          layout();
+          play(created.item);
         });
       }
-      if (src && entry.img.src !== src) entry.img.src = src;
-      entry.title = name.trim();
+      if (src && !src.startsWith('data:') && entry.img.src !== src) entry.img.src = src;
+      entry.title = songName.trim();
+      entry.artist = songArtist.trim();
       return entry;
     });
     entries.forEach((e) => { if (!next.includes(e)) e.el.remove(); });
