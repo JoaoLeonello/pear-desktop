@@ -8,7 +8,7 @@ type QueueData = {
   thumbnail?: Thumbs;
 };
 
-type RelatedData = {
+type ListData = {
   thumbnail?: { musicThumbnailRenderer?: { thumbnail?: Thumbs } };
   flexColumns?: { musicResponsiveListItemFlexColumnRenderer?: { text?: Runs } }[];
 };
@@ -27,6 +27,8 @@ const hiRes = (src: string) => src.replace(/=w\d+-h\d+/, '=w544-h544');
 
 const PAGE = 'ytmusic-player-page';
 
+const PLAYLIST = 'ytmusic-browse-response ytmusic-playlist-shelf-renderer';
+
 const tabs = () => [...document.querySelectorAll<HTMLElement>(`${PAGE} tp-yt-paper-tab.tab-header`)];
 
 const queueSongs = (): Song[] =>
@@ -43,33 +45,122 @@ const queueSongs = (): Song[] =>
       };
     });
 
-const relatedSongs = (): Song[] =>
-  [...document.querySelectorAll(`${PAGE} #tab-renderer ytmusic-responsive-list-item-renderer`)].map((item) => {
-    const data = (item as Element & { data?: RelatedData }).data;
+const listSongs = (selector: string): Song[] =>
+  [...document.querySelectorAll(selector)].map((item) => {
+    const data = (item as Element & { data?: ListData }).data;
     const cols = data?.flexColumns ?? [];
     return {
       item,
       src: hiRes(lastThumb(data?.thumbnail?.musicThumbnailRenderer?.thumbnail)),
       title: runsText(cols[0]?.musicResponsiveListItemFlexColumnRenderer?.text),
       artist: runsText(cols[1]?.musicResponsiveListItemFlexColumnRenderer?.text).split(' • ')[0],
-      current: false,
+      current: item.getAttribute('play-button-state') === 'playing',
     };
   });
 
-export const createCoverFlow = () => {
+const play = (item: Element) => {
+  const target = item.querySelector('ytmusic-play-button-renderer') ?? item.querySelector('.left-items');
+  for (const type of ['mousedown', 'mouseup', 'click']) {
+    target?.dispatchEvent(new MouseEvent(type, { bubbles: true, composed: true, view: window }));
+  }
+};
+
+const createFlow = (root: HTMLElement, onPlay: (item: Element) => void, size = 1) => {
   const SIDE_ANGLE = 62;
-  const SIDE_GAP = 70;
-  const STEP = 34;
+  const SIDE_GAP = 70 * size;
+  const STEP = 34 * size;
   const WINDOW = 14;
 
-  const root = document.createElement('div');
-  root.className = 'jao-coverflow';
   const title = document.createElement('div');
   title.className = 'jao-coverflow-title';
   const name = document.createElement('div');
   const artist = document.createElement('div');
   artist.className = 'jao-coverflow-artist';
   title.append(name, artist);
+  root.append(title);
+
+  let entries: Entry[] = [];
+  let center = 0;
+
+  const layout = () => {
+    entries.forEach((entry, i) => {
+      const d = i - center;
+      const visible = Math.abs(d) <= WINDOW;
+      entry.el.style.display = visible ? '' : 'none';
+      if (!visible) return;
+      const s = Math.sign(d);
+      entry.el.style.transform = d === 0
+        ? 'translateX(0) translateZ(40px) rotateY(0deg) scale(1.05)'
+        : `translateX(${s * SIDE_GAP + d * STEP}px) translateZ(0) rotateY(${-s * SIDE_ANGLE}deg) scale(0.9)`;
+      entry.el.style.zIndex = String(100 - Math.abs(d));
+      entry.el.style.filter = d === 0 ? 'none' : `brightness(${Math.max(0.35, 0.85 - Math.abs(d) * 0.06)})`;
+    });
+    name.textContent = entries[center]?.title ?? '';
+    artist.textContent = entries[center]?.artist ?? '';
+  };
+
+  const rebuild = (songs: Song[]) => {
+    const keep = new Map(entries.map((e) => [e.item, e] as const));
+    const next = songs.map((song) => {
+      let entry = keep.get(song.item);
+      if (!entry) {
+        const el = document.createElement('div');
+        el.className = 'jao-coverflow-item';
+        const img = document.createElement('img');
+        el.append(img);
+        const created: Entry = { el, img, item: song.item, title: '', artist: '' };
+        entry = created;
+        el.addEventListener('click', () => {
+          center = entries.indexOf(created);
+          layout();
+          onPlay(created.item);
+        });
+      }
+      if (song.src && !song.src.startsWith('data:') && entry.img.src !== song.src) entry.img.src = song.src;
+      entry.title = song.title.trim();
+      entry.artist = song.artist.trim();
+      return entry;
+    });
+    entries.forEach((e) => { if (!next.includes(e)) e.el.remove(); });
+    const changedList = next.length !== entries.length || next.some((e, i) => e !== entries[i]);
+    entries = next;
+    entries.forEach((e) => { if (!e.el.isConnected) root.insertBefore(e.el, title); });
+    const cur = songs.findIndex((s) => s.current);
+    if (cur >= 0) center = cur;
+    else if (changedList) center = Math.min(center, Math.max(0, entries.length - 1));
+    layout();
+  };
+
+  const onWheel = (ev: WheelEvent) => {
+    ev.preventDefault();
+    const dir = Math.sign(ev.deltaY || ev.deltaX);
+    if (!dir) return;
+    center = Math.min(entries.length - 1, Math.max(0, center + dir));
+    layout();
+  };
+  root.addEventListener('wheel', onWheel, { passive: false });
+
+  const reset = () => {
+    center = 0;
+  };
+
+  const destroy = () => {
+    root.removeEventListener('wheel', onWheel);
+    root.remove();
+    root.replaceChildren();
+    entries = [];
+  };
+
+  return { rebuild, reset, destroy };
+};
+
+export const createCoverFlow = () => {
+  const root = document.createElement('div');
+  root.className = 'jao-coverflow';
+  const flow = createFlow(root, (item) => {
+    play(item);
+    document.body.classList.remove('unobtrusive-player--did-play');
+  });
 
   const switcher = document.createElement('div');
   switcher.className = 'jao-coverflow-switch';
@@ -118,69 +209,13 @@ export const createCoverFlow = () => {
   };
 
   let mode: Mode = 'queue';
-  let entries: Entry[] = [];
-  let center = 0;
   let observer: MutationObserver | null = null;
   let rebuildTimer: ReturnType<typeof setTimeout> | undefined;
   let video: HTMLVideoElement | null = null;
 
-  const layout = () => {
-    entries.forEach((entry, i) => {
-      const d = i - center;
-      const visible = Math.abs(d) <= WINDOW;
-      entry.el.style.display = visible ? '' : 'none';
-      if (!visible) return;
-      const s = Math.sign(d);
-      entry.el.style.transform = d === 0
-        ? 'translateX(0) translateZ(40px) rotateY(0deg) scale(1.05)'
-        : `translateX(${s * SIDE_GAP + d * STEP}px) translateZ(0) rotateY(${-s * SIDE_ANGLE}deg) scale(0.9)`;
-      entry.el.style.zIndex = String(100 - Math.abs(d));
-      entry.el.style.filter = d === 0 ? 'none' : `brightness(${Math.max(0.35, 0.85 - Math.abs(d) * 0.06)})`;
-    });
-    name.textContent = entries[center]?.title ?? '';
-    artist.textContent = entries[center]?.artist ?? '';
-    buttons.forEach((b, i) => b.classList.toggle('active', (i === 0) === (mode === 'queue')));
-  };
-
-  const play = (item: Element) => {
-    const target = item.querySelector('ytmusic-play-button-renderer') ?? item.querySelector('.left-items');
-    for (const type of ['mousedown', 'mouseup', 'click']) {
-      target?.dispatchEvent(new MouseEvent(type, { bubbles: true, composed: true, view: window }));
-    }
-    document.body.classList.remove('unobtrusive-player--did-play');
-  };
-
   const rebuild = () => {
-    const songs = mode === 'queue' ? queueSongs() : relatedSongs();
-    const keep = new Map(entries.map((e) => [e.item, e] as const));
-    const next = songs.map((song) => {
-      let entry = keep.get(song.item);
-      if (!entry) {
-        const el = document.createElement('div');
-        el.className = 'jao-coverflow-item';
-        const img = document.createElement('img');
-        el.append(img);
-        const created: Entry = { el, img, item: song.item, title: '', artist: '' };
-        entry = created;
-        el.addEventListener('click', () => {
-          center = entries.indexOf(created);
-          layout();
-          play(created.item);
-        });
-      }
-      if (song.src && !song.src.startsWith('data:') && entry.img.src !== song.src) entry.img.src = song.src;
-      entry.title = song.title.trim();
-      entry.artist = song.artist.trim();
-      return entry;
-    });
-    entries.forEach((e) => { if (!next.includes(e)) e.el.remove(); });
-    const changedList = next.length !== entries.length || next.some((e, i) => e !== entries[i]);
-    entries = next;
-    entries.forEach((e) => { if (!e.el.isConnected) root.insertBefore(e.el, title); });
-    const cur = songs.findIndex((s) => s.current);
-    if (cur >= 0) center = cur;
-    else if (changedList) center = Math.min(center, Math.max(0, entries.length - 1));
-    layout();
+    flow.rebuild(mode === 'queue' ? queueSongs() : listSongs(`${PAGE} #tab-renderer ytmusic-responsive-list-item-renderer`));
+    buttons.forEach((b, i) => b.classList.toggle('active', (i === 0) === (mode === 'queue')));
   };
 
   const scheduleRebuild = () => {
@@ -191,19 +226,11 @@ export const createCoverFlow = () => {
   function setMode(m: Mode) {
     if (m === mode) return;
     mode = m;
-    center = 0;
+    flow.reset();
     tabs()[m === 'queue' ? 1 : 3]?.click();
     info.classList.toggle('no-lyrics', m === 'related');
     rebuild();
   }
-
-  const onWheel = (ev: WheelEvent) => {
-    ev.preventDefault();
-    const dir = Math.sign(ev.deltaY || ev.deltaX);
-    if (!dir) return;
-    center = Math.min(entries.length - 1, Math.max(0, center + dir));
-    layout();
-  };
 
   const mount = () => {
     const panel = document.querySelector(`${PAGE} #main-panel`);
@@ -211,11 +238,9 @@ export const createCoverFlow = () => {
     if (!panel || !tabRenderer) return false;
     document.body.classList.add('jao-coverflow-on');
     tabs()[1]?.click();
-    root.append(title, switcher);
+    root.append(switcher);
     panel.append(info, root);
-    // ponytail: polls 4x/s to mirror synced-lyrics; switch to a MutationObserver if it ever shows up in profiles
     infoTimer = setInterval(renderInfo, 250);
-    root.addEventListener('wheel', onWheel, { passive: false });
     observer = new MutationObserver(scheduleRebuild);
     observer.observe(tabRenderer, { childList: true, subtree: true, attributes: true, attributeFilter: ['selected', 'play-button-state'] });
     video = document.querySelector('video');
@@ -229,13 +254,56 @@ export const createCoverFlow = () => {
     clearTimeout(rebuildTimer);
     clearInterval(infoTimer);
     info.remove();
-    root.removeEventListener('wheel', onWheel);
     video?.removeEventListener('loadeddata', scheduleRebuild);
     document.body.classList.remove('jao-coverflow-on');
-    root.remove();
-    root.replaceChildren();
-    entries = [];
+    flow.destroy();
   };
 
   return { mount, unmount, rebuild };
+};
+
+export const createPlaylistFlow = () => {
+  const root = document.createElement('div');
+  root.className = 'jao-coverflow jao-playlist-flow';
+  const flow = createFlow(root, play, 160 / 110);
+  let shelf: Element | null = null;
+  let observer: MutationObserver | null = null;
+  let rebuildTimer: ReturnType<typeof setTimeout> | undefined;
+
+  const rebuild = () => flow.rebuild(listSongs(`${PLAYLIST} #contents > ytmusic-responsive-list-item-renderer`));
+
+  const scheduleRebuild = () => {
+    clearTimeout(rebuildTimer);
+    rebuildTimer = setTimeout(rebuild, 300);
+  };
+
+  const sync = () => {
+    const found = document.querySelector(PLAYLIST);
+    if (found === shelf) return;
+    observer?.disconnect();
+    shelf = found;
+    document.body.classList.toggle('jao-playlist-flow-on', !!shelf);
+    if (!shelf) {
+      root.remove();
+      return;
+    }
+    flow.reset();
+    shelf.prepend(root);
+    observer = new MutationObserver(scheduleRebuild);
+    observer.observe(shelf, { childList: true, subtree: true, attributes: true, attributeFilter: ['play-button-state'] });
+    rebuild();
+  };
+
+  const timer = setInterval(sync, 1000);
+  sync();
+
+  const unmount = () => {
+    clearInterval(timer);
+    observer?.disconnect();
+    clearTimeout(rebuildTimer);
+    document.body.classList.remove('jao-playlist-flow-on');
+    flow.destroy();
+  };
+
+  return { unmount };
 };

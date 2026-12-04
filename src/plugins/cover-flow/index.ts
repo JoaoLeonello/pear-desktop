@@ -1,7 +1,7 @@
 import { t } from '@/i18n';
 import { createPlugin } from '@/utils';
 
-import { createCoverFlow } from './coverflow';
+import { createCoverFlow, createPlaylistFlow } from './coverflow';
 import style from './style.css?inline';
 
 export default createPlugin({
@@ -14,9 +14,11 @@ export default createPlugin({
   stylesheets: [style],
   renderer: {
     flow: null as ReturnType<typeof createCoverFlow> | null,
+    playlist: null as ReturnType<typeof createPlaylistFlow> | null,
     timer: null as ReturnType<typeof setInterval> | null,
 
     start() {
+      this.playlist = createPlaylistFlow();
       this.flow = createCoverFlow();
       this.timer = setInterval(() => {
         if (this.flow?.mount() && this.timer) {
@@ -30,6 +32,8 @@ export default createPlugin({
       this.timer = null;
       this.flow?.unmount();
       this.flow = null;
+      this.playlist?.unmount();
+      this.playlist = null;
     },
   },
 });
