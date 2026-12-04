@@ -79,6 +79,7 @@ ytmusic-player-bar {
   right: 14px !important;
   bottom: 10px !important;
   width: auto !important;
+  overflow: visible !important;
   box-sizing: border-box !important;
 }
 
