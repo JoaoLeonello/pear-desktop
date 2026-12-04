@@ -65,6 +65,17 @@ const listSongs = (selector: string): Song[] => {
   });
 };
 
+const cloneLine = (line: Element) => {
+  const node = line.cloneNode(true) as HTMLElement;
+  const texts = line.querySelectorAll('yt-formatted-string');
+  node.querySelectorAll('yt-formatted-string').forEach((el, i) => {
+    const span = document.createElement('span');
+    span.textContent = texts[i]?.textContent ?? '';
+    el.replaceWith(span);
+  });
+  return node;
+};
+
 const play = (item: Element) => {
   const endpoint = (item as Element & { data?: ListData }).data?.overlay?.musicItemThumbnailOverlayRenderer?.content?.musicPlayButtonRenderer?.playNavigationEndpoint;
   if (endpoint) {
@@ -222,12 +233,29 @@ export const createCoverFlow = () => {
     const key = shown.map((l) => l.className + l.textContent).join('|');
     if (key === lyricsKey) return;
     lyricsKey = key;
-    npLyrics.replaceChildren(...shown.map((l) => {
-      const d = document.createElement('div');
-      d.textContent = l.textContent?.trim() || '♪';
-      if (l === lines[idx]) d.className = 'current';
-      return d;
-    }));
+    const old = new Map([...npLyrics.children].map((c) => [(c as HTMLElement).dataset.k, c as HTMLElement] as const));
+    const tops = new Map([...old].map(([k, c]) => [k, c.offsetTop] as const));
+    const seen = new Map<string, number>();
+    const next = shown.map((l) => {
+      const text = l.textContent ?? '';
+      const n = (seen.get(text) ?? 0) + 1;
+      seen.set(text, n);
+      const k = `${n}:${text}`;
+      const node = old.get(k) ?? cloneLine(l);
+      node.dataset.k = k;
+      node.className = l.className;
+      return node;
+    });
+    npLyrics.replaceChildren(...next);
+    for (const node of next) {
+      const top = tops.get(node.dataset.k);
+      const dy = top === undefined ? 24 : top - node.offsetTop;
+      if (!dy) continue;
+      node.animate(
+        [{ transform: `translateY(${dy}px)`, opacity: top === undefined ? 0 : 1 }, { transform: 'none', opacity: 1 }],
+        { duration: 450, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' },
+      );
+    }
   };
 
   let mode: Mode = 'queue';

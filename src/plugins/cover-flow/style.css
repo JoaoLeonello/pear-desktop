@@ -177,16 +177,21 @@ body.jao-coverflow-on ytmusic-player-page .jao-coverflow {
   color: rgba(255, 255, 255, 0.32);
 }
 
-.jao-np-lyrics > div {
-  margin-bottom: 6px;
+.jao-np-lyrics > .synced-line {
   max-width: 34em;
   text-wrap: pretty;
-  transition: color 300ms;
 }
 
-.jao-np-lyrics > .current {
-  color: #fff;
-  font-size: 21px;
+.jao-np-lyrics .description {
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.jao-np-lyrics .text-lyrics {
+  margin: 6px 0 !important;
+  padding: 0 !important;
+  line-height: 1.3 !important;
+  cursor: default;
 }
 
 .jao-nowplaying.no-lyrics .jao-np-lyrics {
