@@ -140,8 +140,8 @@ ytmusic-player-page #side-panel {
 }
 
 #progress-bar, tp-yt-paper-slider {
-  --paper-slider-active-color: var(--destaque) !important;
-  --paper-slider-knob-color: var(--destaque) !important;
+  --paper-slider-active-color: var(--paper-progress-active-color-1, var(--destaque)) !important;
+  --paper-slider-knob-color: var(--paper-progress-active-color-1, var(--destaque)) !important;
   --paper-slider-secondary-color: rgba(255, 255, 255, 0.25) !important;
   --paper-slider-container-color: rgba(255, 255, 255, 0.10) !important;
 }
