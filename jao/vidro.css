@@ -90,6 +90,10 @@ ytmusic-player-bar #progress-bar {
   width: auto !important;
 }
 
+ytmusic-player-bar #progress-bar #sliderContainer {
+  margin: 0 !important;
+}
+
 ytmusic-player-page {
   transform: none !important;
   transition: opacity 180ms ease !important;
