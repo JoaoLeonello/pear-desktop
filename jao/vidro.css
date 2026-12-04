@@ -184,7 +184,7 @@ ytmusic-player, ytmusic-player #song-image, ytmusic-player #thumbnail, ytmusic-p
   box-shadow: none !important;
 }
 
-ytmusic-player #song-image #thumbnail {
+ytmusic-player-page ytmusic-player#player {
   border-radius: 18px !important;
   overflow: hidden !important;
   box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.7), 0 0 0 1px var(--borda) !important;
@@ -195,7 +195,7 @@ ytmusic-player #song-image img {
   transform: scale(1.08) !important;
 }
 
-ytmusic-player:hover #song-image #thumbnail {
+ytmusic-player-page ytmusic-player#player:hover {
   transform: perspective(1200px) rotateY(-4deg) rotateX(2deg) scale(1.01);
   box-shadow: 0 40px 80px -20px rgba(0, 0, 0, 0.8), 0 0 0 1px var(--borda) !important;
 }
