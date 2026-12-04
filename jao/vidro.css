@@ -79,15 +79,28 @@ ytmusic-player-bar {
   right: 14px !important;
   bottom: 10px !important;
   width: auto !important;
-  overflow: hidden !important;
   box-sizing: border-box !important;
 }
 
 ytmusic-player-bar #progress-bar {
   top: 1px !important;
-  left: 0 !important;
-  right: 0 !important;
-  width: 100% !important;
+  left: 18px !important;
+  right: 18px !important;
+  width: auto !important;
+}
+
+ytmusic-player-page {
+  transform: none !important;
+  transition: opacity 180ms ease !important;
+}
+
+ytmusic-app-layout:not([player-page-open]) ytmusic-player-page {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+ytmusic-app-layout[player-page-open] > #content {
+  visibility: hidden !important;
 }
 
 ytmusic-app-layout > #content, ytmusic-app-layout #content.ytmusic-app {
@@ -435,4 +448,18 @@ ytmusic-player-page .content.ytmusic-player-page {
 
 ytmusic-player-page div#side-panel.side-panel {
   margin: 0 0 24px 0 !important;
+}
+
+ytmusic-menu-popup-renderer {
+  overflow-x: hidden !important;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
+  background: rgba(16, 18, 26, 0.6) !important;
+  backdrop-filter: blur(28px) saturate(170%) !important;
+  border: 1px solid var(--borda) !important;
+  border-radius: 14px !important;
+}
+
+ytmusic-menu-popup-renderer tp-yt-paper-listbox#items {
+  background: transparent !important;
 }

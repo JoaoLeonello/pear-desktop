@@ -118,6 +118,7 @@ body.jao-coverflow-on ytmusic-player-page #main-panel {
   grid-template-rows: minmax(0, 1fr) 176px !important;
   column-gap: 36px !important;
   align-items: center !important;
+  padding: 0 !important;
   container-type: size;
 }
 
@@ -173,9 +174,9 @@ body.jao-coverflow-on .jao-coverflow {
 }
 
 .jao-np-lyrics > div {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  margin-bottom: 6px;
+  max-width: 34em;
+  text-wrap: pretty;
   transition: color 300ms;
 }
 
