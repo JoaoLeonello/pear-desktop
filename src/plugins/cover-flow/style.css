@@ -33,8 +33,11 @@ ytmusic-player-page #main-panel ytmusic-player#player {
   object-fit: cover;
   border-radius: 4px;
   box-shadow: 0 14px 30px -12px rgba(0, 0, 0, 0.85);
-  -webkit-box-reflect: below 2px linear-gradient(transparent 62%, rgba(255, 255, 255, 0.2));
   pointer-events: none;
+}
+
+.jao-coverflow-item.near img {
+  -webkit-box-reflect: below 2px linear-gradient(transparent 62%, rgba(255, 255, 255, 0.2));
 }
 
 .jao-coverflow-title {
@@ -190,7 +193,9 @@ body.jao-coverflow-on ytmusic-player-page .jao-coverflow {
   display: none;
 }
 
-body.jao-playlist-flow-on ytmusic-playlist-shelf-renderer #contents > ytmusic-responsive-list-item-renderer {
+body.jao-playlist-flow-on ytmusic-playlist-shelf-renderer #contents > ytmusic-responsive-list-item-renderer,
+body.jao-playlist-flow-on:not(.jao-playlist-more) ytmusic-playlist-shelf-renderer #continuations,
+body.jao-playlist-flow-on:not(.jao-playlist-more) ytmusic-playlist-shelf-renderer #contents > ytmusic-continuation-item-renderer {
   display: none !important;
 }
 

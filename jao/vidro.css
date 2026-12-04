@@ -31,7 +31,7 @@ ytmusic-app, ytmusic-app-layout, #layout, #content, ytmusic-browse-response, ytm
   background: transparent !important;
 }
 
-#nav-bar-background, #guide-wrapper, #guide-content {
+#nav-bar-background, #guide-wrapper {
   background: var(--vidro) !important;
   backdrop-filter: blur(28px) saturate(170%) !important;
   border: none !important;
@@ -129,6 +129,7 @@ html body ytmusic-app-layout #guide-wrapper.style-scope.ytmusic-app {
 
 #guide-content {
   padding-top: 0 !important;
+  background: transparent !important;
 }
 
 #guide-wrapper #guide-spacer {
@@ -335,7 +336,6 @@ ytmusic-guide-entry-renderer ytmusic-inline-badge-renderer yt-icon {
 
 ytmusic-player-page #side-panel {
   background: rgba(255, 255, 255, 0.05) !important;
-  backdrop-filter: blur(24px) saturate(160%);
   border: 1px solid var(--borda);
   border-radius: 20px;
   margin: 20px 20px 20px 0 !important;

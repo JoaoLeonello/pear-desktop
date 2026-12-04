@@ -15,7 +15,7 @@ type ListData = {
 
 type Song = { item: Element; src: string; title: string; artist: string; current: boolean };
 
-type Entry = { el: HTMLDivElement; img: HTMLImageElement; item: Element; title: string; artist: string };
+type Entry = { el: HTMLDivElement; img: HTMLImageElement; item: Element; title: string; artist: string; src: string; d?: number };
 
 type Mode = 'queue' | 'related';
 
@@ -65,11 +65,12 @@ const play = (item: Element) => {
   }
 };
 
-const createFlow = (root: HTMLElement, onPlay: (item: Element) => void, size = 1) => {
+const createFlow = (root: HTMLElement, onPlay: (item: Element) => void, size = 1, onNearEnd?: () => void) => {
   const SIDE_ANGLE = 62;
   const SIDE_GAP = 70 * size;
   const STEP = 34 * size;
-  const WINDOW = 14;
+  const WINDOW = 10;
+  const NEAR = 4;
 
   const title = document.createElement('div');
   title.className = 'jao-coverflow-title';
@@ -84,10 +85,14 @@ const createFlow = (root: HTMLElement, onPlay: (item: Element) => void, size = 1
 
   const layout = () => {
     entries.forEach((entry, i) => {
-      const d = i - center;
+      const d = Math.max(-WINDOW - 1, Math.min(WINDOW + 1, i - center));
+      if (entry.d === d) return;
+      entry.d = d;
       const visible = Math.abs(d) <= WINDOW;
       entry.el.style.display = visible ? '' : 'none';
       if (!visible) return;
+      entry.el.classList.toggle('near', Math.abs(d) <= NEAR);
+      if (entry.src && entry.img.getAttribute('src') !== entry.src) entry.img.src = entry.src;
       const s = Math.sign(d);
       entry.el.style.transform = d === 0
         ? 'translateX(0) translateZ(40px) rotateY(0deg) scale(1.05)'
@@ -95,6 +100,7 @@ const createFlow = (root: HTMLElement, onPlay: (item: Element) => void, size = 1
       entry.el.style.zIndex = String(100 - Math.abs(d));
       entry.el.style.filter = d === 0 ? 'none' : `brightness(${Math.max(0.35, 0.85 - Math.abs(d) * 0.06)})`;
     });
+    if (onNearEnd && center >= entries.length - 6) onNearEnd();
     name.textContent = entries[center]?.title ?? '';
     artist.textContent = entries[center]?.artist ?? '';
   };
@@ -108,7 +114,7 @@ const createFlow = (root: HTMLElement, onPlay: (item: Element) => void, size = 1
         el.className = 'jao-coverflow-item';
         const img = document.createElement('img');
         el.append(img);
-        const created: Entry = { el, img, item: song.item, title: '', artist: '' };
+        const created: Entry = { el, img, item: song.item, title: '', artist: '', src: '' };
         entry = created;
         el.addEventListener('click', () => {
           center = entries.indexOf(created);
@@ -116,7 +122,10 @@ const createFlow = (root: HTMLElement, onPlay: (item: Element) => void, size = 1
           onPlay(created.item);
         });
       }
-      if (song.src && !song.src.startsWith('data:') && entry.img.src !== song.src) entry.img.src = song.src;
+      if (song.src && !song.src.startsWith('data:') && entry.src !== song.src) {
+        entry.src = song.src;
+        entry.d = undefined;
+      }
       entry.title = song.title.trim();
       entry.artist = song.artist.trim();
       return entry;
@@ -187,6 +196,7 @@ export const createCoverFlow = () => {
   let lyricsKey = '';
 
   const renderInfo = () => {
+    if (document.hidden || !document.querySelector('ytmusic-app-layout[player-page-open]')) return;
     const current = document.querySelector(`${PAGE} ytmusic-player-queue ytmusic-player-queue-item[selected]`) as (Element & { data?: QueueData }) | null;
     const parts = runsText(current?.data?.longBylineText).split(' • ');
     const t = runsText(current?.data?.title) || (document.querySelector('ytmusic-player-bar .title')?.textContent ?? '');
@@ -265,12 +275,18 @@ export const createCoverFlow = () => {
 export const createPlaylistFlow = () => {
   const root = document.createElement('div');
   root.className = 'jao-coverflow jao-playlist-flow';
-  const flow = createFlow(root, play, 160 / 110);
+  const flow = createFlow(root, play, 160 / 110, () => document.body.classList.add('jao-playlist-more'));
   let shelf: Element | null = null;
+  let count = 0;
   let observer: MutationObserver | null = null;
   let rebuildTimer: ReturnType<typeof setTimeout> | undefined;
 
-  const rebuild = () => flow.rebuild(listSongs(`${PLAYLIST} #contents > ytmusic-responsive-list-item-renderer`));
+  const rebuild = () => {
+    const songs = listSongs(`${PLAYLIST} #contents > ytmusic-responsive-list-item-renderer`);
+    if (songs.length > count) document.body.classList.remove('jao-playlist-more');
+    count = songs.length;
+    flow.rebuild(songs);
+  };
 
   const scheduleRebuild = () => {
     clearTimeout(rebuildTimer);
@@ -288,6 +304,7 @@ export const createPlaylistFlow = () => {
       return;
     }
     flow.reset();
+    count = 0;
     shelf.prepend(root);
     observer = new MutationObserver(scheduleRebuild);
     observer.observe(shelf, { childList: true, subtree: true, attributes: true, attributeFilter: ['play-button-state'] });
@@ -301,7 +318,7 @@ export const createPlaylistFlow = () => {
     clearInterval(timer);
     observer?.disconnect();
     clearTimeout(rebuildTimer);
-    document.body.classList.remove('jao-playlist-flow-on');
+    document.body.classList.remove('jao-playlist-flow-on', 'jao-playlist-more');
     flow.destroy();
   };
 
