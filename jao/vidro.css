@@ -85,9 +85,13 @@ ytmusic-player-bar {
 
 ytmusic-player-bar #progress-bar {
   top: 1px !important;
-  left: 18px !important;
-  right: 18px !important;
+  left: 0 !important;
+  right: 0 !important;
   width: auto !important;
+}
+
+ytmusic-player-bar #progress-bar #progressContainer {
+  clip-path: inset(calc((var(--paper-slider-height, 2px) - 2px) / 2) 0 -100px 0 round 17px);
 }
 
 ytmusic-player-bar #progress-bar #sliderContainer {
