@@ -11,6 +11,8 @@ type QueueData = {
 type ListData = {
   thumbnail?: { musicThumbnailRenderer?: { thumbnail?: Thumbs } };
   flexColumns?: { musicResponsiveListItemFlexColumnRenderer?: { text?: Runs } }[];
+  playlistItemData?: { videoId?: string };
+  overlay?: { musicItemThumbnailOverlayRenderer?: { content?: { musicPlayButtonRenderer?: { playNavigationEndpoint?: unknown } } } };
 };
 
 type Song = { item: Element; src: string; title: string; artist: string; current: boolean };
@@ -45,8 +47,12 @@ const queueSongs = (): Song[] =>
       };
     });
 
-const listSongs = (selector: string): Song[] =>
-  [...document.querySelectorAll(selector)].map((item) => {
+const currentVideoId = () =>
+  (document.querySelector('#movie_player') as (Element & { getVideoData?: () => { video_id?: string } }) | null)?.getVideoData?.().video_id;
+
+const listSongs = (selector: string): Song[] => {
+  const playing = currentVideoId();
+  return [...document.querySelectorAll(selector)].map((item) => {
     const data = (item as Element & { data?: ListData }).data;
     const cols = data?.flexColumns ?? [];
     return {
@@ -54,11 +60,17 @@ const listSongs = (selector: string): Song[] =>
       src: hiRes(lastThumb(data?.thumbnail?.musicThumbnailRenderer?.thumbnail)),
       title: runsText(cols[0]?.musicResponsiveListItemFlexColumnRenderer?.text),
       artist: runsText(cols[1]?.musicResponsiveListItemFlexColumnRenderer?.text).split(' • ')[0],
-      current: item.getAttribute('play-button-state') === 'playing',
+      current: item.getAttribute('play-button-state') === 'playing' || (!!playing && data?.playlistItemData?.videoId === playing),
     };
   });
+};
 
 const play = (item: Element) => {
+  const endpoint = (item as Element & { data?: ListData }).data?.overlay?.musicItemThumbnailOverlayRenderer?.content?.musicPlayButtonRenderer?.playNavigationEndpoint;
+  if (endpoint) {
+    item.dispatchEvent(new CustomEvent('yt-navigate', { bubbles: true, composed: true, detail: { endpoint } }));
+    return;
+  }
   const target = item.querySelector('ytmusic-play-button-renderer') ?? item.querySelector('.left-items');
   for (const type of ['mousedown', 'mouseup', 'click']) {
     target?.dispatchEvent(new MouseEvent(type, { bubbles: true, composed: true, view: window }));
@@ -313,9 +325,12 @@ export const createPlaylistFlow = () => {
 
   const timer = setInterval(sync, 1000);
   sync();
+  const video = document.querySelector('video');
+  video?.addEventListener('loadeddata', scheduleRebuild);
 
   const unmount = () => {
     clearInterval(timer);
+    video?.removeEventListener('loadeddata', scheduleRebuild);
     observer?.disconnect();
     clearTimeout(rebuildTimer);
     document.body.classList.remove('jao-playlist-flow-on', 'jao-playlist-more');
