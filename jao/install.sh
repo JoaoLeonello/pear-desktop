@@ -26,9 +26,9 @@ cfg["options"]["autoUpdates"] = False
 json.dump(cfg, open(path, "w"), indent="\t")
 PY
 
-src="${YTM_DESKTOP:-/usr/share/applications/youtube-music.desktop}"
+src="${YTM_DESKTOP:-/usr/share/applications/com.github.th-ch.youtube-music.desktop}"
 if [ -f "$src" ]; then
-  sed "s|^Icon=.*|Icon=$share/icon.png|" "$src" > "$HOME/.local/share/applications/youtube-music.desktop"
+  sed "s|^Icon=.*|Icon=$share/icon.png|" "$src" > "$HOME/.local/share/applications/$(basename "$src")"
 fi
 update-desktop-database "$HOME/.local/share/applications" 2>/dev/null || true
 
