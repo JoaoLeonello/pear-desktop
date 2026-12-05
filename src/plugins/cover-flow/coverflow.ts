@@ -105,6 +105,7 @@ const createFlow = (root: HTMLElement, onPlay: (item: Element) => void, size = 1
 
   let entries: Entry[] = [];
   let center = 0;
+  let playing: Element | null = null;
 
   const layout = () => {
     entries.forEach((entry, i) => {
@@ -154,12 +155,17 @@ const createFlow = (root: HTMLElement, onPlay: (item: Element) => void, size = 1
       return entry;
     });
     entries.forEach((e) => { if (!next.includes(e)) e.el.remove(); });
-    const changedList = next.length !== entries.length || next.some((e, i) => e !== entries[i]);
+    const prev = entries[center];
     entries = next;
     entries.forEach((e) => { if (!e.el.isConnected) root.insertBefore(e.el, title); });
     const cur = songs.findIndex((s) => s.current);
-    if (cur >= 0) center = cur;
-    else if (changedList) center = Math.min(center, Math.max(0, entries.length - 1));
+    if (cur >= 0 && songs[cur].item !== playing) {
+      playing = songs[cur].item;
+      center = cur;
+    } else {
+      const kept = prev ? entries.indexOf(prev) : -1;
+      center = kept >= 0 ? kept : Math.min(center, Math.max(0, entries.length - 1));
+    }
     layout();
   };
 
@@ -174,6 +180,7 @@ const createFlow = (root: HTMLElement, onPlay: (item: Element) => void, size = 1
 
   const reset = () => {
     center = 0;
+    playing = null;
   };
 
   const destroy = () => {
